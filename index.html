@@ -450,12 +450,16 @@ html[data-lang="en"] .contact__title { line-height: 1.1; letter-spacing: -0.01em
   .price, .about { grid-template-columns: 1fr; }
   .price__rate { border-left: 0; border-top: 1px solid var(--line-soft); }
   .about p + p { border-left: 0; border-top: 1px solid var(--line-soft); }
-  .timeline li { grid-template-columns: 1fr; }
+  .timeline li { grid-template-columns: minmax(0, 1fr); }
+  .timeline__what, .timeline__when { min-width: 0; overflow-wrap: anywhere; }
   .timeline__when { padding-bottom: 0; }
   .timeline__what { padding: 4px var(--pad) 22px; }
   .part--wide { display: none; }
 }
 @media (max-width: 560px) {
+  .ledger__cells { grid-template-columns: minmax(0, 1fr); }
+  .stat + .stat { border-left: 0; }
+  .stat:nth-child(n + 2) { border-top: 1px solid var(--line-soft); }
   .steps { grid-template-columns: 1fr; }
   .steps li:nth-child(even) { border-left: 0; }
   .cap__more { grid-template-columns: 1fr; }
@@ -1198,10 +1202,29 @@ html[data-lang="en"] .contact__title { line-height: 1.1; letter-spacing: -0.01em
     });
   });
 
+  // Japanese has no spaces, so SplitText would make one unbreakable word out of the whole sentence.
+  // Split Japanese by character only, and keep each run of Latin letters (e.g. "Shopify") together so it never breaks mid-word.
+  function splitChars(span) {
+    if (span.dataset.l !== "ja") return SplitText.create(span, { type: "words,chars", wordsClass: "wd" }).chars;
+    var chars = SplitText.create(span, { type: "chars" }).chars;
+    var run = null;
+    chars.forEach(function (ch) {
+      if (/[A-Za-z0-9]/.test(ch.textContent)) {
+        if (!run || ch.previousElementSibling !== run) {
+          run = document.createElement("span");
+          run.className = "wd";
+          ch.parentNode.insertBefore(run, ch);
+        }
+        run.appendChild(ch);
+      } else { run = null; }
+    });
+    return chars;
+  }
+
   // Lead sentence is poured in, letter by letter, as it scrolls up.
   var leadChars = [];
   document.querySelectorAll(".hero__lead [data-l]").forEach(function (span) {
-    leadChars = leadChars.concat(SplitText.create(span, { type: "words,chars", wordsClass: "wd" }).chars);
+    leadChars = leadChars.concat(splitChars(span));
   });
   gsap.fromTo(leadChars, { opacity: 0.18 }, {
     opacity: 1, ease: "none", stagger: 0.06,
@@ -1265,7 +1288,7 @@ html[data-lang="en"] .contact__title { line-height: 1.1; letter-spacing: -0.01em
   });
   var titleChars = [];
   document.querySelectorAll(".contact__title [data-l]").forEach(function (span) {
-    titleChars = titleChars.concat(SplitText.create(span, { type: "words,chars", wordsClass: "wd" }).chars);
+    titleChars = titleChars.concat(splitChars(span));
   });
   gsap.from(titleChars, { yPercent: 110, opacity: 0, duration: 0.8, stagger: 0.035, ease: "back.out(1.7)", scrollTrigger: { trigger: ".contact__title", start: "top 85%", once: true } });
   gsap.utils.toArray(".contact__deco .toy").forEach(function (toy, i) {
